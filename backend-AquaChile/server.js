@@ -9,15 +9,28 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import rateLimit from 'express-rate-limit';
 import { createClient } from '@supabase/supabase-js';
+import { GoogleGenAI } from '@google/genai';
+import { Resend } from 'resend';
+import { google } from 'googleapis';
 
 // ==========================================
 // 2. CONFIGURACIÓN Y VARIABLES DE ENTORNO
 // ==========================================
 dotenv.config();
 
-const { SUPABASE_URL, SUPABASE_KEY, JWT_SECRET } = process.env;
+const {
+  SUPABASE_URL,
+  SUPABASE_KEY,
+  JWT_SECRET,
+  GEMINI_API_KEY,
+  RESEND_API_KEY,
+  EMAIL_FROM,
+  GOOGLE_CALENDAR_ID,
+  GOOGLE_CLIENT_EMAIL,
+  GOOGLE_PRIVATE_KEY,
+} = process.env;
+
 // Opcional: URL (termina en /exec) del script de Google Apps Script que guarda los CV en Drive.
-// Ver google-drive/GUIA-GOOGLE-DRIVE.md. Si está vacía, solo se usa Supabase.
 const GOOGLE_DRIVE_WEBHOOK_URL = (process.env.GOOGLE_DRIVE_WEBHOOK_URL || '').trim();
 
 if (!SUPABASE_URL || !SUPABASE_KEY || !JWT_SECRET) {
@@ -46,9 +59,25 @@ app.use(
 app.use(express.json());
 
 // ==========================================
-// 3. CONEXIÓN A SUPABASE
+// 3. CONEXIÓN A SUPABASE Y SERVICIOS
 // ==========================================
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const ai = GEMINI_API_KEY
+  ? new GoogleGenAI({ apiKey: GEMINI_API_KEY, apiVersion: 'v1beta' })
+  : null;
+
+const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
+
+let calendar = null;
+if (GOOGLE_CALENDAR_ID && GOOGLE_CLIENT_EMAIL && GOOGLE_PRIVATE_KEY) {
+  const calendarAuth = new google.auth.JWT({
+    email: GOOGLE_CLIENT_EMAIL,
+    key: GOOGLE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+    scopes: ['https://www.googleapis.com/auth/calendar'],
+  });
+  calendar = google.calendar({ version: 'v3', auth: calendarAuth });
+}
 
 const TIPOS_PERMITIDOS = [
   'application/pdf',
@@ -66,13 +95,21 @@ const upload = multer({
 });
 
 const ESTADOS_VALIDOS = ['Pendiente', 'En Revisión', 'Aprobado', 'Rechazado'];
-const ROLES_ADMIN = ['admin', 'administrador'];
-const esAdmin = (rol) => ROLES_ADMIN.includes(String(rol || '').trim().toLowerCase());
+
+// Roles habilitados para iniciar sesión y operar el panel de administración
+const ROLES_PERMITIDOS = [
+  'admin',
+  'administrador',
+  'evaluador',
+  'rrhh',
+];
+
+const esUsuarioValidoPanel = (rol) =>
+  ROLES_PERMITIDOS.includes(String(rol || '').trim().toLowerCase());
 
 // ==========================================
 // 4. MIDDLEWARES DE SEGURIDAD
 // ==========================================
-
 function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
@@ -90,7 +127,7 @@ function requireAuth(req, res, next) {
 }
 
 function requireAdmin(req, res, next) {
-  if (!esAdmin(req.user?.rol)) {
+  if (!esUsuarioValidoPanel(req.user?.rol)) {
     return res.status(403).json({ error: 'No tienes permisos para esta acción.' });
   }
   return next();
@@ -113,15 +150,13 @@ const solicitudLimiter = rateLimit({
 });
 
 // ==========================================
-// GOOGLE DRIVE: copia del CV en Drive (Apps Script)
+// FUNCIONES AUXILIARES (DRIVE, GEMINI, RESEND)
 // ==========================================
-// Envía el CV a Google Drive. No lanza errores: devuelve { ok, error }.
-// Si falla, la solicitud igual queda guardada en Supabase.
+
 async function enviarCvADrive({ file, candidato, familiaCargo, cargo, idSolicitud }) {
   if (!GOOGLE_DRIVE_WEBHOOK_URL || !file) return { ok: true, omitido: true };
 
   try {
-    // text/plain evita el preflight CORS que Apps Script no soporta.
     const respuesta = await fetch(GOOGLE_DRIVE_WEBHOOK_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -152,6 +187,76 @@ async function enviarCvADrive({ file, candidato, familiaCargo, cargo, idSolicitu
   }
 }
 
+async function analizarCvConGemini({ file, cargo, familiaCargo }) {
+  if (!ai || !file) return null;
+
+  try {
+    const prompt = `Eres un reclutador experto de AquaChile (empresa líder en industria acuícola y salmonera en Chile).
+Analiza el CV adjunto para el cargo de "${cargo}" (Área: ${familiaCargo}).
+Responde ÚNICAMENTE con un JSON válido que siga exactamente esta estructura:
+{
+  "puntaje": 85,
+  "resumen": "Resumen profesional del candidato en 2 líneas.",
+  "fortalezas": ["Fortaleza 1", "Fortaleza 2", "Fortaleza 3"],
+  "experiencia_rubro": true,
+  "recomendacion": "Avanzar"
+}
+Nota: "puntaje" debe ser un número entero del 0 al 100, y "recomendacion" solo puede ser "Avanzar", "Revisar" o "Descartar".`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [
+        prompt,
+        {
+          inlineData: {
+            data: file.buffer.toString('base64'),
+            mimeType: file.mimetype,
+          },
+        },
+      ],
+      config: {
+        responseMimeType: 'application/json',
+      },
+    });
+
+    return JSON.parse(response.text);
+  } catch (err) {
+    console.error('Error al analizar CV con Gemini:', err.message);
+    return null;
+  }
+}
+
+async function enviarCorreoConfirmacion({ email, nombre, cargo, codigo }) {
+  if (!resend || !email) return { ok: false, omitido: true };
+
+  try {
+    const { data, error } = await resend.emails.send({
+      from: EMAIL_FROM || 'AquaChile Selección <onboarding@resend.dev>',
+      to: 'al.mancillav@duocuc.cl', // Redirige las pruebas a tu correo autorizado
+      subject: `Confirmación de postulación: ${cargo} - AquaChile`,
+      html: `
+        <div style="font-family: Arial, sans-serif; color: #1e293b; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #005596;">¡Hola, ${nombre}!</h2>
+          <p>Hemos recibido correctamente tu postulación para el cargo de <strong>${cargo}</strong> en <strong>AquaChile</strong>.</p>
+          <p><strong>Código de seguimiento:</strong> #${codigo}</p>
+          <p>Nuestro equipo de Selección revisará tus antecedentes y te contactará en caso de avanzar a la etapa de entrevistas.</p>
+          <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+          <p style="font-size: 12px; color: #64748b;">Equipo de Personas y Selección · AquaChile</p>
+        </div>
+      `,
+    });
+
+    if (error) {
+      console.error('Resend rechazó el envío:', error.message);
+      return { ok: false, error: error.message };
+    }
+
+    return { ok: true, id: data?.id };
+  } catch (err) {
+    console.error('Error inesperado al enviar correo:', err.message);
+    return { ok: false, error: err.message };
+  }
+}
 // ==========================================
 // 5. RUTAS PÚBLICAS
 // ==========================================
@@ -160,19 +265,26 @@ app.get('/', (req, res) => {
   res.send('API Backend AquaChile funcionando correctamente');
 });
 
-// POST: Enviar solicitud
+// POST: Enviar solicitud (Supabase + Gemini + Drive + Resend)
 app.post(
   '/api/solicitudes',
   solicitudLimiter,
   upload.single('cv'),
   async (req, res) => {
     try {
-      const { nombreCandidato, familiaCargo, nombreCargo } = req.body;
+      const { nombreCandidato, emailCandidato, familiaCargo, nombreCargo } = req.body;
       const file = req.file;
 
       if (!nombreCandidato || !familiaCargo || !nombreCargo) {
         return res.status(400).json({ error: 'Faltan campos obligatorios.' });
       }
+
+      const candidatoLimpio = String(nombreCandidato).trim();
+      const emailLimpio = emailCandidato
+        ? String(emailCandidato).trim().toLowerCase()
+        : null;
+      const familiaLimpia = String(familiaCargo).trim();
+      const cargoLimpio = String(nombreCargo).trim();
 
       let cvUrl = null;
 
@@ -197,14 +309,24 @@ app.post(
         cvUrl = publicUrlData.publicUrl;
       }
 
+      // 1. Analizar CV con Gemini
+      const analisisIA = await analizarCvConGemini({
+        file,
+        cargo: cargoLimpio,
+        familiaCargo: familiaLimpia,
+      });
+
+      // 2. Guardar en Supabase
       const { data: nuevaSolicitud, error } = await supabase
         .from('solicitudes')
         .insert([
           {
-            nombre_candidato: String(nombreCandidato).trim(),
-            familia_cargo: String(familiaCargo).trim(),
-            nombre_cargo: String(nombreCargo).trim(),
+            nombre_candidato: candidatoLimpio,
+            email_candidato: emailLimpio,
+            familia_cargo: familiaLimpia,
+            nombre_cargo: cargoLimpio,
             cv_url: cvUrl,
+            analisis_ia: analisisIA,
             estado: 'Pendiente',
           },
         ])
@@ -213,21 +335,33 @@ app.post(
 
       if (error) throw error;
 
-      const drive = await enviarCvADrive({
-        file,
-        candidato: String(nombreCandidato).trim(),
-        familiaCargo: String(familiaCargo).trim(),
-        cargo: String(nombreCargo).trim(),
-        idSolicitud: nuevaSolicitud?.id,
-      });
+      // 3. Ejecutar Drive y Correo de confirmación en paralelo
+      const [drive, correo] = await Promise.all([
+        enviarCvADrive({
+          file,
+          candidato: candidatoLimpio,
+          familiaCargo: familiaLimpia,
+          cargo: cargoLimpio,
+          idSolicitud: nuevaSolicitud?.id,
+        }),
+        enviarCorreoConfirmacion({
+          email: emailLimpio,
+          nombre: candidatoLimpio,
+          cargo: cargoLimpio,
+          codigo: nuevaSolicitud?.id,
+        }),
+      ]);
+
+      const avisos = [];
+      if (!drive.ok) avisos.push('No se pudo copiar el CV a Google Drive.');
+      if (emailLimpio && !correo.ok)
+        avisos.push('No se pudo enviar el correo de confirmación.');
 
       return res.status(200).json({
         success: true,
         codigo: nuevaSolicitud?.id,
         message: 'Solicitud enviada con éxito',
-        aviso: drive.ok
-          ? ''
-          : 'La solicitud se guardó, pero no se pudo copiar el currículum a Google Drive.',
+        aviso: avisos.join(' '),
       });
     } catch (error) {
       console.error('Error al guardar solicitud:', error);
@@ -242,7 +376,7 @@ app.post('/api/login', loginLimiter, async (req, res) => {
 
   try {
     const cleanEmail = email ? String(email).trim().toLowerCase() : '';
-    const cleanPassword = password ? String(password) : '';
+    const cleanPassword = password ? String(password).trim() : '';
 
     if (!cleanEmail || !cleanPassword) {
       return res.status(400).json({ error: 'Correo y contraseña son obligatorios.' });
@@ -263,16 +397,16 @@ app.post('/api/login', loginLimiter, async (req, res) => {
       return res.status(401).json({ error: 'Correo o contraseña incorrectos.' });
     }
 
-    const guardada = String(usuario.password);
+    const guardada = String(usuario.password || '').trim();
     const estaCifrada = /^\$2[aby]\$/.test(guardada);
 
     let valida = false;
     if (estaCifrada) {
       valida = await bcrypt.compare(cleanPassword, guardada);
     } else {
-      valida = guardada.trim() === cleanPassword.trim();
+      valida = guardada === cleanPassword;
       if (valida) {
-        const nuevoHash = await bcrypt.hash(cleanPassword.trim(), 10);
+        const nuevoHash = await bcrypt.hash(cleanPassword, 10);
         await supabase
           .from('usuarios')
           .update({ password: nuevoHash })
@@ -284,10 +418,10 @@ app.post('/api/login', loginLimiter, async (req, res) => {
       return res.status(401).json({ error: 'Correo o contraseña incorrectos.' });
     }
 
-    if (!esAdmin(usuario.rol)) {
+    if (!esUsuarioValidoPanel(usuario.rol)) {
       return res
         .status(403)
-        .json({ error: 'No tienes permisos para acceder al panel.' });
+        .json({ error: `Tu rol (${usuario.rol}) no tiene permisos para acceder al panel.` });
     }
 
     const payload = {
@@ -330,6 +464,109 @@ app.get('/api/solicitudes', requireAuth, requireAdmin, async (req, res) => {
     res.status(500).json({ error: 'No se pudieron obtener las solicitudes.' });
   }
 });
+
+// POST: Agendar entrevista en Google Calendar + Notificar por Resend
+app.post(
+  '/api/solicitudes/:id/entrevista',
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    if (!calendar) {
+      return res.status(503).json({
+        error: 'Google Calendar no está configurado en las variables de entorno.',
+      });
+    }
+
+    const { id } = req.params;
+    const { fechaInicio, fechaFin, notas, emailCandidato } = req.body;
+
+    if (!fechaInicio || !fechaFin) {
+      return res
+        .status(400)
+        .json({ error: 'Fecha de inicio y fin son obligatorias.' });
+    }
+
+    try {
+      const { data: solicitud, error: fetchError } = await supabase
+        .from('solicitudes')
+        .select('nombre_candidato, email_candidato, nombre_cargo, familia_cargo')
+        .eq('id', id)
+        .single();
+
+      if (fetchError || !solicitud) {
+        return res.status(404).json({ error: 'Solicitud no encontrada.' });
+      }
+
+      const correoDestino = emailCandidato || solicitud.email_candidato;
+
+      const evento = {
+        summary: `Entrevista AquaChile: ${solicitud.nombre_candidato} - ${solicitud.nombre_cargo}`,
+        description: `Entrevista para el cargo de ${solicitud.nombre_cargo} (${solicitud.familia_cargo}).\nCandidato: ${solicitud.nombre_candidato} (${correoDestino || 'Sin correo'})\nAgendado por: ${req.user.nombre}\nNotas: ${notas || 'Sin notas adicionales.'}`,
+        start: { dateTime: fechaInicio, timeZone: 'America/Santiago' },
+        end: { dateTime: fechaFin, timeZone: 'America/Santiago' },
+        reminders: { useDefault: true },
+      };
+
+      const calResponse = await calendar.events.insert({
+        calendarId: GOOGLE_CALENDAR_ID,
+        requestBody: evento,
+      });
+
+      const eventLink = calResponse.data.htmlLink;
+
+      await supabase
+        .from('solicitudes')
+        .update({
+          entrevista_link: eventLink,
+          entrevista_fecha: fechaInicio,
+          estado: 'En Revisión',
+        })
+        .eq('id', id);
+
+      if (resend && correoDestino) {
+        const fechaLegible = new Date(fechaInicio).toLocaleString('es-CL', {
+          dateStyle: 'full',
+          timeStyle: 'short',
+          timeZone: 'America/Santiago',
+        });
+
+        await resend.emails
+          .send({
+            from: EMAIL_FROM || 'AquaChile Selección <onboarding@resend.dev>',
+            to: correoDestino,
+            subject: `Citación a Entrevista: ${solicitud.nombre_cargo} - AquaChile`,
+            html: `
+              <div style="font-family: Arial, sans-serif; color: #1e293b; max-width: 600px; margin: 0 auto;">
+                <h2 style="color: #005596;">¡Hola, ${solicitud.nombre_candidato}!</h2>
+                <p>Te invitamos a participar en tu entrevista psicolaboral para el cargo de <strong>${solicitud.nombre_cargo}</strong> en <strong>AquaChile</strong>.</p>
+                <p><strong>Fecha y hora:</strong> ${fechaLegible} (Hora Chile)</p>
+                ${notas ? `<p><strong>Enlace / Indicaciones:</strong> ${notas}</p>` : ''}
+                <p style="margin-top: 20px;">
+                  <a href="${eventLink}" style="background-color: #005596; color: #ffffff; padding: 10px 18px; text-decoration: none; border-radius: 6px; display: inline-block;">
+                    Ver evento en Google Calendar
+                  </a>
+                </p>
+                <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+                <p style="font-size: 12px; color: #64748b;">Equipo de Personas y Selección · AquaChile</p>
+              </div>
+            `,
+          })
+          .catch((e) => console.error('Error al enviar correo de entrevista:', e.message));
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: 'Entrevista agendada en Google Calendar',
+        eventLink,
+      });
+    } catch (error) {
+      console.error('Error al agendar en Google Calendar:', error);
+      return res
+        .status(500)
+        .json({ error: error.message || 'No se pudo agendar la entrevista en Google Calendar.' });
+    }
+  }
+);
 
 app.get('/api/historial', requireAuth, requireAdmin, async (req, res) => {
   try {
@@ -448,14 +685,16 @@ app.post('/api/usuarios', requireAuth, requireAdmin, async (req, res) => {
     return res.status(400).json({ error: 'Faltan campos obligatorios.' });
   }
 
-  if (String(password).length < 8) {
+  const passwordLimpia = String(password).trim();
+
+  if (passwordLimpia.length < 8) {
     return res
       .status(400)
       .json({ error: 'La contraseña debe tener al menos 8 caracteres.' });
   }
 
   try {
-    const passwordHash = await bcrypt.hash(String(password), 10);
+    const passwordHash = await bcrypt.hash(passwordLimpia, 10);
 
     const { data, error } = await supabase
       .from('usuarios')
@@ -484,7 +723,7 @@ app.post('/api/usuarios', requireAuth, requireAdmin, async (req, res) => {
 });
 
 // ==========================================
-// 7. MANEJO DE ERRORES (Sintaxis corregida)
+// 7. MANEJO DE ERRORES
 // ==========================================
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
@@ -506,4 +745,4 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Servidor backend corriendo en http://localhost:${PORT}`);
-});
+});

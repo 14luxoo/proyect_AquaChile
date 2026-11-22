@@ -1,9 +1,12 @@
 {
   "name": "backend-aquachile",
   "version": "1.0.0",
-  "description": "",
+  "description": "Backend API para gestión de postulaciones y evaluación psicolaboral AquaChile",
   "main": "server.js",
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "vitest run"
@@ -12,15 +15,16 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@google/genai": "^3.3.0",
     "@supabase/supabase-js": "^2.117.2",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.5",
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.1",
+    "googleapis": "^190.0.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.10.4",
     "multer": "^2.4.0",
-    "react-router-dom": "^7.18.4"
+    "resend": "^6.38.1"
   }
 }
