@@ -1,58 +1,115 @@
-🐟 Plataforma de Reclutamiento y Selección - AquaChile
-Sistema full-stack desarrollado para la gestión integral de postulaciones laborales, almacenamiento de curriculum vitae, administración de candidatos y trazabilidad de evaluaciones psicolaborales.
+# Sistema de Gestión de Postulaciones y Evaluación Psicolaboral — AquaChile
 
-🏗️ Arquitectura del Proyecto
-El repositorio está organizado en una estructura monorepo que separa la lógica de negocio (Backend) de la interfaz gráfica (Frontend):
+Plataforma web Full Stack diseñada para centralizar y optimizar el proceso de reclutamiento y selección de personal en AquaChile. El sistema abarca la recepción de postulaciones externas, el almacenamiento documental, el análisis orientativo de currículums mediante inteligencia artificial, la programación de entrevistas y el seguimiento por etapas bajo control de acceso basado en roles.
 
-proyect_AquaChile/
-├── backend-AquaChile/    # Servidor REST API (Node.js/Express + Supabase Client)
-└── frontend-AquaChile/   # Aplicación SPA (React + Vite)
-🛠️ Tech Stack
-Frontend: React, React Router DOM, Vite, CSS3.
+---
 
-Backend: Node.js, Express.js.
+## Arquitectura y Stack Tecnológico
 
-Base de Datos & Storage: Supabase (PostgreSQL) para la persistencia de usuarios, solicitudes e historial de cambios.
+* **Frontend (`frontend-AquaChile`):** React, React Router DOM, Vite, CSS3.
+* **Backend (`backend-AquaChile`):** Node.js, Express, Multer, JSON Web Tokens (JWT), Bcryptjs, Swagger UI.
+* **Base de Datos y Almacenamiento:** Supabase (PostgreSQL y Supabase Storage).
+* **Integraciones Externas:** Google Gemini API (evaluación preliminar de perfiles), Resend (notificaciones transaccionales por correo electrónico), Google Calendar API (agendamiento de entrevistas) y Google Apps Script / Drive (respaldo documental).
 
-Autenticación & Sesión: Login con persistencia local mediante localStorage.
+---
 
-💡 Funcionalidades Principales
-Portal Público de Postulación (/postular):
+## Requisitos del Entorno
 
-Formulario para candidatos con carga de CV y datos personales.
+Para desplegar y ejecutar el proyecto en un entorno local se requiere:
 
-Envío directo a la base de datos sin requerir autenticación.
+* **Node.js:** Versión `20.0.0` o superior.
+* **Git:** Cliente de control de versiones instalado.
+* **Credenciales:** Archivos de variables de entorno (`.env`) con las claves de acceso a Supabase y servicios externos autorizados.
 
-Panel Administrativo (/admin):
+---
 
-Visualización del listado de postulantes y métricas generales.
+## Instalación y Configuración
 
-Gestión de estados de postulación (Pendiente, En Revisión, Aprobado, Rechazado).
+### 1. Clonación del repositorio
 
-Módulo para creación e ingreso de nuevos usuarios administrativos.
+Ejecute los siguientes comandos en una terminal para obtener el código fuente:
 
-Sistema de Auditoría e Historial (historial_cambios):
+```bash
+git clone [https://github.com/14luxoo/proyect_AquaChile.git](https://github.com/14luxoo/proyect_AquaChile.git)
+cd proyect_AquaChile
+```
 
-Trazabilidad automática de cambios de estado vinculando el identificador único (usuario_id) del reclutador que ejecuta la modificación.
+En caso de trabajar sobre una rama de desarrollo específica, cámbiese a ella antes de continuar:
 
-🚀 Instrucciones de Ejecución
-Para ejecutar la aplicación en entorno local, debes levantar el backend y frontend en terminales independientes:
+```bash
+git checkout nombre_de_la_rama
+```
 
-1. Levantar el Backend
-   Bash
-   cd backend-AquaChile
-   npm install
-   node server.js
-   El servidor escuchará por defecto en http://localhost:5000.
+### 2. Configuración del Servidor Backend
 
-2. Levantar el Frontend
-   Bash
-   cd frontend-AquaChile
-   npm install
-   npm run dev
-   Accede desde tu navegador a: http://localhost:5173
+1. Acceda al directorio del servidor e instale las dependencias requeridas:
 
-🔐 Credenciales de Acceso (Entorno Local)
-Correo electrónico: admin@aquachile.cl
+```bash
+cd backend-AquaChile
+npm install
+```
 
-Contraseña: 123456
+2. Cree un archivo denominado `.env` en la raíz de `backend-AquaChile` con la siguiente estructura:
+
+```env
+PORT=5000
+SUPABASE_URL=[https://su-proyecto.supabase.co](https://su-proyecto.supabase.co)
+SUPABASE_KEY=su_clave_de_acceso_supabase
+JWT_SECRET=su_clave_secreta_para_firma_de_tokens
+GEMINI_API_KEY=su_clave_api_google_gemini
+RESEND_API_KEY=su_clave_api_resend
+EMAIL_FROM=seleccion@aquachile.cl
+GOOGLE_CALENDAR_ID=primary
+GOOGLE_CLIENT_EMAIL=cuenta-servicio@proyecto.iam.gserviceaccount.com
+GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
+GOOGLE_DRIVE_WEBHOOK_URL=[https://script.google.com/macros/s/.../exec](https://script.google.com/macros/s/.../exec)
+```
+
+### 3. Configuración del Cliente Frontend
+
+1. En una segunda terminal, acceda al directorio del cliente e instale sus dependencias:
+
+```bash
+cd frontend-AquaChile
+npm install
+```
+
+2. Cree un archivo denominado `.env` en la raíz de `frontend-AquaChile` indicando la URL del servidor backend:
+
+```env
+VITE_API_URL=http://localhost:5000
+```
+
+---
+
+## Ejecución en Entorno Local
+
+Para operar la aplicación completa, mantenga ambos servicios activos de manera simultánea:
+
+1. **Iniciar el servidor Backend (Terminal 1):**
+
+```bash
+cd backend-AquaChile
+npm start
+```
+
+El servicio quedará operativo en `http://localhost:5000`. La documentación técnica de los endpoints (Swagger) estará disponible en `http://localhost:5000/api-docs`.
+
+2. **Iniciar la aplicación Frontend (Terminal 2):**
+
+```bash
+cd frontend-AquaChile
+npm run dev
+```
+
+La interfaz web quedará accesible en `http://localhost:5173`.
+
+---
+
+## Rutas y Control de Acceso
+
+| Ruta | Nivel de Acceso | Descripción Funcional |
+| :--- | :--- | :--- |
+| `/` o `/postular` | Público | Portal de postulación externa y carga de currículum en formato PDF o Word (máx. 5 MB). |
+| `/login` | Público | Autenticación de personal interno (Administradores, RRHH, Evaluadores y Psicólogos). |
+| `/admin` | Privado (JWT) | Panel de gestión de candidatos, vistas Lista y Pipeline, revisión de análisis IA, agendamiento en Google Calendar e historial de auditoría. |
