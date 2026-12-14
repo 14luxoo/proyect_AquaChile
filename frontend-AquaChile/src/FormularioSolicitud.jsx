@@ -26,6 +26,31 @@ const estadoInicial = {
   cvFile: null,
 };
 
+function SvgIcon({ children, size = 15 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ flexShrink: 0 }}
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+const formatearCupos = (cupos) => {
+  const n = Number(cupos) || 0;
+  if (n <= 0) return 'Sin cupos';
+  return n === 1 ? '1 cupo disponible' : `${n} cupos disponibles`;
+};
+
 export default function FormularioSolicitud({ onBack, onSubmitSolicitud }) {
   const [ofertas, setOfertas] = useState([]);
   const [cargandoOfertas, setCargandoOfertas] = useState(true);
@@ -55,7 +80,7 @@ export default function FormularioSolicitud({ onBack, onSubmitSolicitud }) {
           setOfertas(data);
         }
       } catch {
-        // Si el backend no responde aún, el formulario sigue disponible
+        // El formulario sigue operativo aunque no haya ofertas cargadas
       } finally {
         if (activo) setCargandoOfertas(false);
       }
@@ -129,7 +154,7 @@ export default function FormularioSolicitud({ onBack, onSubmitSolicitud }) {
     if (enviando) return;
 
     if (!formData.cvFile) {
-      setError('Adjunta el currículum en formato PDF.');
+      setError('Adjunta tu currículum en formato PDF.');
       return;
     }
 
@@ -201,202 +226,493 @@ export default function FormularioSolicitud({ onBack, onSubmitSolicitud }) {
     return okTexto && okCat && okMod;
   });
 
+  const inputStyle = {
+    width: '100%',
+    padding: '10px 13px',
+    fontSize: '0.92rem',
+    color: '#0f172a',
+    background: '#ffffff',
+    border: '1px solid #cbd5e1',
+    borderRadius: '8px',
+    outline: 'none',
+  };
+
   return (
-    <div className="form-page" style={{ flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
-      <div style={{ width: '100%', maxWidth: '980px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-        {onBack ? (
-          <button type="button" className="back-link" onClick={onBack}>
-            ← Volver
-          </button>
-        ) : (
-          <span className="muted" style={{ fontSize: '0.9rem' }}>
-            Portal de Empleos y Reclutamiento · AquaChile
-          </span>
-        )}
-        <Link
-          to="/login"
+    <div style={{ minHeight: '100vh', background: '#f4f6f9', color: '#0f172a', display: 'flex', flexDirection: 'column' }}>
+      {/* BARRA CORPORATIVA SUPERIOR */}
+      <header
+        style={{
+          background: '#ffffff',
+          borderBottom: '1px solid #e2e8f0',
+          position: 'sticky',
+          top: 0,
+          zIndex: 30,
+        }}
+      >
+        <div
           style={{
-            fontSize: '0.88rem',
-            fontWeight: 600,
-            color: '#0369a1',
-            textDecoration: 'none',
-            background: '#e0f2fe',
-            padding: '6px 14px',
-            borderRadius: '999px',
+            maxWidth: '1080px',
+            margin: '0 auto',
+            padding: '0.75rem 1.5rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '1rem',
+            flexWrap: 'wrap',
           }}
         >
-          Acceso equipo interno →
-        </Link>
-      </div>
-
-      {/* VITRINA PÚBLICA DE OFERTAS LABORALES */}
-      <section className="card" style={{ width: '100%', maxWidth: '980px', padding: '1.75rem' }}>
-        <div className="logo-crop logo-center">
-          <img src={logoAquaChile} alt="AquaChile" />
-        </div>
-
-        <h1 style={{ textAlign: 'center', marginBottom: '0.35rem' }}>Oportunidades Laborales</h1>
-        <p className="muted center" style={{ marginBottom: '1.25rem' }}>
-          Explora nuestras vacantes vigentes o envíanos tu postulación directamente.
-        </p>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.75rem', marginBottom: '1.25rem' }}>
-          <input
-            type="search"
-            placeholder="Buscar cargo, ciudad o palabra clave..."
-            value={filtroTexto}
-            onChange={(e) => setFiltroTexto(e.target.value)}
-            style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid #cbd5e1' }}
-          />
-          <select
-            value={filtroCategoria}
-            onChange={(e) => setFiltroCategoria(e.target.value)}
-            style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid #cbd5e1' }}
-          >
-            {categoriasDisponibles.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat === 'Todas' ? 'Todas las áreas' : cat}
-              </option>
-            ))}
-          </select>
-          <select
-            value={filtroModalidad}
-            onChange={(e) => setFiltroModalidad(e.target.value)}
-            style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid #cbd5e1' }}
-          >
-            <option value="Todas">Todas las modalidades</option>
-            <option value="Presencial">Presencial</option>
-            <option value="Híbrido">Híbrido</option>
-            <option value="Remoto">Remoto</option>
-          </select>
-        </div>
-
-        {cargandoOfertas ? (
-          <p className="muted center">Cargando ofertas publicadas...</p>
-        ) : ofertasFiltradas.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '1rem', background: '#f8fafc', borderRadius: '10px' }}>
-            <p className="muted" style={{ margin: 0 }}>
-              No hay ofertas que coincidan con tu búsqueda actual. Puedes postular en el formulario inferior.
-            </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            {onBack && (
+              <button type="button" className="back-link" onClick={onBack} style={{ margin: 0 }}>
+                Volver
+              </button>
+            )}
+            <div className="logo-crop" style={{ width: '165px', height: '46px' }}>
+              <img src={logoAquaChile} alt="AquaChile" />
+            </div>
+            <span
+              style={{
+                borderLeft: '1px solid #cbd5e1',
+                paddingLeft: '1rem',
+                fontSize: '0.88rem',
+                fontWeight: 600,
+                color: '#475569',
+              }}
+            >
+              Portal de Empleos
+            </span>
           </div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
-            {ofertasFiltradas.map((oferta) => {
-              const sinCupos = Number(oferta.cupos) <= 0;
-              return (
-                <article
-                  key={oferta.id}
-                  style={{
-                    border: ofertaSeleccionada?.id === oferta.id ? '2px solid #0284c7' : '1px solid #e2e8f0',
-                    borderRadius: '12px',
-                    padding: '1.1rem',
-                    background: '#ffffff',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: '0.75rem',
-                  }}
-                >
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
-                      <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0369a1', background: '#e0f2fe', padding: '3px 9px', borderRadius: '999px' }}>
-                        {oferta.categoria}
-                      </span>
-                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: sinCupos ? '#991b1b' : '#166534', background: sinCupos ? '#fee2e2' : '#dcfce7', padding: '3px 9px', borderRadius: '999px' }}>
-                        {sinCupos ? 'Sin cupos' : `${oferta.cupos} cupo(s)`}
-                      </span>
-                    </div>
 
-                    <h3 style={{ marginTop: '0.6rem', fontSize: '1.1rem' }}>{oferta.cargo}</h3>
-                    <p className="muted" style={{ fontSize: '0.88rem', marginTop: '0.25rem' }}>
-                      📍 {oferta.ubicacion} · {oferta.modalidad}
-                    </p>
-                    {oferta.sueldo && (
-                      <p style={{ fontSize: '0.88rem', fontWeight: 600, color: '#0f172a', margin: '0.35rem 0 0' }}>
-                        💰 {oferta.sueldo}
-                      </p>
-                    )}
-                    <p style={{ fontSize: '0.9rem', color: '#475569', marginTop: '0.5rem', lineHeight: 1.45 }}>
-                      {String(oferta.descripcion || '').slice(0, 130)}
-                      {String(oferta.descripcion || '').length > 130 ? '…' : ''}
-                    </p>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.25rem' }}>
-                    <button
-                      type="button"
-                      className="btn"
-                      style={{ flex: 1, padding: '8px 10px', fontSize: '0.85rem', border: '1px solid #cbd5e1', background: '#f8fafc', borderRadius: '8px', cursor: 'pointer' }}
-                      onClick={() => setOfertaDetalle(oferta)}
-                    >
-                      Ver detalle
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      style={{ flex: 1, padding: '8px 10px', fontSize: '0.85rem' }}
-                      disabled={sinCupos}
-                      onClick={() => seleccionarOfertaParaPostular(oferta)}
-                    >
-                      {sinCupos ? 'Cerrada' : 'Postular'}
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <button
+              type="button"
+              onClick={() => formularioRef.current?.scrollIntoView({ behavior: 'smooth' })}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#334155',
+                fontSize: '0.88rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                padding: '6px 10px',
+              }}
+            >
+              Postulación general
+            </button>
+            <Link
+              to="/login"
+              style={{
+                fontSize: '0.86rem',
+                fontWeight: 600,
+                color: '#0f294a',
+                textDecoration: 'none',
+                border: '1px solid #cbd5e1',
+                background: '#ffffff',
+                padding: '7px 14px',
+                borderRadius: '8px',
+              }}
+            >
+              Acceso interno
+            </Link>
           </div>
-        )}
+        </div>
+      </header>
+
+      {/* ENCABEZADO DE SECCIÓN */}
+      <section
+        style={{
+          background: '#0f294a',
+          color: '#ffffff',
+          padding: '2.5rem 1.5rem',
+          borderBottom: '1px solid #1e3a5f',
+        }}
+      >
+        <div style={{ maxWidth: '1080px', margin: '0 auto' }}>
+          <p
+            style={{
+              margin: 0,
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: '#93c5fd',
+            }}
+          >
+            Reclutamiento y Selección
+          </p>
+          <h1
+            style={{
+              color: '#ffffff',
+              fontSize: '1.95rem',
+              fontWeight: 700,
+              marginTop: '0.4rem',
+              letterSpacing: '-0.02em',
+            }}
+          >
+            Oportunidades laborales en AquaChile
+          </h1>
+          <p style={{ color: '#cbd5e1', marginTop: '0.5rem', maxWidth: '640px', fontSize: '0.96rem', lineHeight: 1.55 }}>
+            Revisa las vacantes activas por área y modalidad, o envía tus antecedentes para futuros procesos de selección.
+          </p>
+        </div>
       </section>
 
-      {/* FORMULARIO DE POSTULACIÓN */}
-      <div ref={formularioRef} className="form-card-wrap" style={{ width: '100%', maxWidth: '640px' }}>
-        <div className="card" style={{ padding: '2rem' }}>
-          <h2 style={{ textAlign: 'center', marginBottom: '0.35rem' }}>Formulario de Postulación</h2>
-          <p className="muted center" style={{ marginBottom: '1.25rem' }}>
-            Completa tus datos y adjunta tu currículum en formato PDF (máx. 5 MB).
-          </p>
+      {/* CONTENIDO PRINCIPAL */}
+      <main
+        style={{
+          maxWidth: '1080px',
+          width: '100%',
+          margin: '0 auto',
+          padding: '2rem 1.5rem 3.5rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '2.25rem',
+          flex: 1,
+        }}
+      >
+        {/* CATÁLOGO DE VACANTES */}
+        <section>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'baseline',
+              flexWrap: 'wrap',
+              gap: '0.5rem',
+              marginBottom: '1rem',
+            }}
+          >
+            <h2 style={{ fontSize: '1.25rem', color: '#0f172a' }}>Vacantes vigentes</h2>
+            {!cargandoOfertas && (
+              <span style={{ fontSize: '0.86rem', color: '#64748b', fontWeight: 500 }}>
+                {ofertasFiltradas.length}{' '}
+                {ofertasFiltradas.length === 1 ? 'resultado' : 'resultados'}
+              </span>
+            )}
+          </div>
+
+          {/* BARRA DE FILTROS */}
+          <div
+            style={{
+              background: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: '10px',
+              padding: '0.9rem',
+              display: 'grid',
+              gridTemplateColumns: 'minmax(240px, 2fr) minmax(180px, 1fr) minmax(180px, 1fr)',
+              gap: '0.75rem',
+              marginBottom: '1.25rem',
+            }}
+          >
+            <div style={{ position: 'relative' }}>
+              <span
+                style={{
+                  position: 'absolute',
+                  left: '11px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  color: '#94a3b8',
+                  display: 'flex',
+                }}
+              >
+                <SvgIcon size={16}>
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </SvgIcon>
+              </span>
+              <input
+                type="search"
+                placeholder="Buscar por cargo, ciudad o palabra clave"
+                value={filtroTexto}
+                onChange={(e) => setFiltroTexto(e.target.value)}
+                style={{ ...inputStyle, paddingLeft: '36px' }}
+              />
+            </div>
+
+            <select
+              value={filtroCategoria}
+              onChange={(e) => setFiltroCategoria(e.target.value)}
+              style={inputStyle}
+              aria-label="Filtrar por área"
+            >
+              {categoriasDisponibles.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat === 'Todas' ? 'Todas las áreas' : cat}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={filtroModalidad}
+              onChange={(e) => setFiltroModalidad(e.target.value)}
+              style={inputStyle}
+              aria-label="Filtrar por modalidad"
+            >
+              <option value="Todas">Todas las modalidades</option>
+              <option value="Presencial">Presencial</option>
+              <option value="Híbrido">Híbrido</option>
+              <option value="Remoto">Remoto</option>
+            </select>
+          </div>
+
+          {cargandoOfertas ? (
+            <div
+              style={{
+                background: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: '10px',
+                padding: '2rem',
+                textAlign: 'center',
+                color: '#64748b',
+              }}
+            >
+              Cargando ofertas publicadas...
+            </div>
+          ) : ofertasFiltradas.length === 0 ? (
+            <div
+              style={{
+                background: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: '10px',
+                padding: '1.75rem',
+                textAlign: 'center',
+                color: '#475569',
+              }}
+            >
+              No se encontraron vacantes con los filtros seleccionados. Puedes enviar una postulación espontánea en el formulario inferior.
+            </div>
+          ) : (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))',
+                gap: '1rem',
+              }}
+            >
+              {ofertasFiltradas.map((oferta) => {
+                const sinCupos = Number(oferta.cupos) <= 0;
+                const activa = ofertaSeleccionada?.id === oferta.id;
+
+                return (
+                  <article
+                    key={oferta.id}
+                    style={{
+                      background: '#ffffff',
+                      border: activa ? '1.5px solid #0f294a' : '1px solid #e2e8f0',
+                      borderRadius: '10px',
+                      padding: '1.35rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      gap: '1rem',
+                      boxShadow: activa
+                        ? '0 4px 14px rgba(15, 41, 74, 0.1)'
+                        : '0 1px 2px rgba(15, 23, 42, 0.04)',
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          marginBottom: '0.65rem',
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '0.74rem',
+                            fontWeight: 700,
+                            letterSpacing: '0.03em',
+                            textTransform: 'uppercase',
+                            color: '#1d4ed8',
+                          }}
+                        >
+                          {oferta.categoria}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: '0.76rem',
+                            fontWeight: 600,
+                            color: sinCupos ? '#991b1b' : '#166534',
+                            background: sinCupos ? '#fef2f2' : '#f0fdf4',
+                            border: `1px solid ${sinCupos ? '#fecaca' : '#bbf7d0'}`,
+                            padding: '2px 8px',
+                            borderRadius: '6px',
+                          }}
+                        >
+                          {formatearCupos(oferta.cupos)}
+                        </span>
+                      </div>
+
+                      <h3 style={{ fontSize: '1.12rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+                        {oferta.cargo}
+                      </h3>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.35rem',
+                          marginTop: '0.75rem',
+                          fontSize: '0.86rem',
+                          color: '#475569',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                          <SvgIcon>
+                            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                            <circle cx="12" cy="10" r="3" />
+                          </SvgIcon>
+                          <span>
+                            {oferta.ubicacion} · {oferta.modalidad}
+                          </span>
+                        </div>
+
+                        {oferta.sueldo && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#1e293b', fontWeight: 500 }}>
+                            <SvgIcon>
+                              <rect x="2" y="6" width="20" height="12" rx="2" />
+                              <circle cx="12" cy="12" r="2" />
+                              <path d="M6 12h.01M18 12h.01" />
+                            </SvgIcon>
+                            <span>{oferta.sueldo}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {oferta.descripcion && (
+                        <p
+                          style={{
+                            fontSize: '0.88rem',
+                            color: '#64748b',
+                            marginTop: '0.75rem',
+                            marginBottom: 0,
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          {String(oferta.descripcion).slice(0, 145)}
+                          {String(oferta.descripcion).length > 145 ? '...' : ''}
+                        </p>
+                      )}
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: '0.6rem',
+                        paddingTop: '0.85rem',
+                        borderTop: '1px solid #f1f5f9',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setOfertaDetalle(oferta)}
+                        style={{
+                          flex: 1,
+                          padding: '9px 12px',
+                          fontSize: '0.86rem',
+                          fontWeight: 600,
+                          color: '#334155',
+                          background: '#ffffff',
+                          border: '1px solid #cbd5e1',
+                          borderRadius: '8px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Ver detalles
+                      </button>
+                      <button
+                        type="button"
+                        disabled={sinCupos}
+                        onClick={() => seleccionarOfertaParaPostular(oferta)}
+                        style={{
+                          flex: 1,
+                          padding: '9px 12px',
+                          fontSize: '0.86rem',
+                          fontWeight: 600,
+                          color: '#ffffff',
+                          background: sinCupos ? '#94a3b8' : '#0f294a',
+                          border: 'none',
+                          borderRadius: '8px',
+                          cursor: sinCupos ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        {sinCupos ? 'Cerrada' : 'Postular'}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* FORMULARIO DE POSTULACIÓN */}
+        <section
+          ref={formularioRef}
+          style={{
+            background: '#ffffff',
+            border: '1px solid #e2e8f0',
+            borderRadius: '12px',
+            padding: '2rem',
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+          }}
+        >
+          <div style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
+            <h2 style={{ fontSize: '1.3rem', color: '#0f172a' }}>Formulario de postulación</h2>
+            <p style={{ color: '#64748b', fontSize: '0.9rem', margin: '0.35rem 0 0' }}>
+              Completa tus datos de contacto y adjunta tu currículum actualizado en formato PDF (máximo 5 MB).
+            </p>
+          </div>
 
           {ofertaSeleccionada && (
             <div
               style={{
-                background: '#e0f2fe',
-                border: '1px solid #7dd3fc',
-                borderRadius: '10px',
-                padding: '0.85rem 1rem',
-                marginBottom: '1.25rem',
+                background: '#f8fafc',
+                border: '1px solid #cbd5e1',
+                borderLeft: '4px solid #0f294a',
+                borderRadius: '8px',
+                padding: '0.9rem 1rem',
+                marginBottom: '1.5rem',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                gap: '0.75rem',
+                gap: '1rem',
+                flexWrap: 'wrap',
               }}
             >
               <div>
-                <small style={{ color: '#0369a1', fontWeight: 700, display: 'block' }}>
-                  Postulando a vacante oficial:
-                </small>
-                <strong>{ofertaSeleccionada.cargo}</strong> · {ofertaSeleccionada.ubicacion}
+                <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', color: '#475569' }}>
+                  Vacante seleccionada
+                </span>
+                <div style={{ fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>
+                  {ofertaSeleccionada.cargo} — {ofertaSeleccionada.ubicacion} ({ofertaSeleccionada.modalidad})
+                </div>
               </div>
               <button
                 type="button"
                 onClick={limpiarOfertaSeleccionada}
                 style={{
-                  background: 'transparent',
-                  border: '1px solid #0284c7',
-                  color: '#0369a1',
-                  borderRadius: '8px',
-                  padding: '4px 10px',
+                  background: '#ffffff',
+                  border: '1px solid #cbd5e1',
+                  color: '#334155',
+                  borderRadius: '6px',
+                  padding: '5px 12px',
                   fontSize: '0.82rem',
+                  fontWeight: 600,
                   cursor: 'pointer',
                 }}
               >
-                Cambiar
+                Quitar selección
               </button>
             </div>
           )}
 
           {enviado && (
             <div className="alert alert-success" role="status" style={{ marginBottom: '1.25rem' }}>
-              <strong>¡Postulación recibida con éxito!</strong>
+              <strong>Postulación registrada correctamente.</strong>
               {enviado.codigo && (
                 <div style={{ marginTop: '0.35rem' }}>
                   Código de seguimiento: <code>{enviado.codigo}</code>
@@ -413,67 +729,75 @@ export default function FormularioSolicitud({ onBack, onSubmitSolicitud }) {
           )}
 
           <form key={formKey} onSubmit={handleSubmit}>
-            <div className="field">
-              <label htmlFor="nombreCandidato">Nombre completo</label>
-              <input
-                id="nombreCandidato"
-                name="nombreCandidato"
-                type="text"
-                value={formData.nombreCandidato}
-                onChange={handleInputChange}
-                placeholder="Ej. Javiera Contreras Muñoz"
-                required
-              />
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: '0 1.25rem',
+              }}
+            >
+              <div className="field">
+                <label htmlFor="nombreCandidato">Nombre completo</label>
+                <input
+                  id="nombreCandidato"
+                  name="nombreCandidato"
+                  type="text"
+                  value={formData.nombreCandidato}
+                  onChange={handleInputChange}
+                  placeholder="Nombre y apellidos"
+                  required
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="emailCandidato">Correo electrónico</label>
+                <input
+                  id="emailCandidato"
+                  name="emailCandidato"
+                  type="email"
+                  value={formData.emailCandidato}
+                  onChange={handleInputChange}
+                  placeholder="nombre@correo.cl"
+                  required
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="familiaCargo">Área o familia de cargo</label>
+                <select
+                  id="familiaCargo"
+                  name="familiaCargo"
+                  value={formData.familiaCargo}
+                  onChange={handleInputChange}
+                  disabled={Boolean(ofertaSeleccionada)}
+                  required
+                >
+                  <option value="">Selecciona un área</option>
+                  {FAMILIAS_CARGO.map((fam) => (
+                    <option key={fam} value={fam}>
+                      {fam}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="field">
+                <label htmlFor="nombreCargo">Cargo al que postulas</label>
+                <input
+                  id="nombreCargo"
+                  name="nombreCargo"
+                  type="text"
+                  value={formData.nombreCargo}
+                  onChange={handleInputChange}
+                  placeholder="Ej. Jefe de Centro de Cultivo"
+                  readOnly={Boolean(ofertaSeleccionada)}
+                  required
+                />
+              </div>
             </div>
 
             <div className="field">
-              <label htmlFor="emailCandidato">Correo electrónico de contacto</label>
-              <input
-                id="emailCandidato"
-                name="emailCandidato"
-                type="email"
-                value={formData.emailCandidato}
-                onChange={handleInputChange}
-                placeholder="javiera@correo.cl"
-                required
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="familiaCargo">Área o familia de cargo</label>
-              <select
-                id="familiaCargo"
-                name="familiaCargo"
-                value={formData.familiaCargo}
-                onChange={handleInputChange}
-                disabled={Boolean(ofertaSeleccionada)}
-                required
-              >
-                <option value="">Selecciona un área...</option>
-                {FAMILIAS_CARGO.map((fam) => (
-                  <option key={fam} value={fam}>
-                    {fam}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <label htmlFor="nombreCargo">Cargo al que postulas</label>
-              <input
-                id="nombreCargo"
-                name="nombreCargo"
-                type="text"
-                value={formData.nombreCargo}
-                onChange={handleInputChange}
-                placeholder="Ej. Jefe de Centro de Cultivo"
-                readOnly={Boolean(ofertaSeleccionada)}
-                required
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="cvFile">Currículum Vitae (PDF, máx. 5 MB)</label>
+              <label htmlFor="cvFile">Currículum Vitae (formato PDF, máximo 5 MB)</label>
               <input
                 id="cvFile"
                 name="cvFile"
@@ -485,18 +809,42 @@ export default function FormularioSolicitud({ onBack, onSubmitSolicitud }) {
               />
             </div>
 
-            <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={enviando}>
-              {enviando ? 'Enviando postulación...' : 'Enviar postulación'}
-            </button>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+              <button
+                type="submit"
+                disabled={enviando}
+                style={{
+                  background: '#0f294a',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '11px 24px',
+                  fontSize: '0.92rem',
+                  fontWeight: 600,
+                  cursor: enviando ? 'wait' : 'pointer',
+                }}
+              >
+                {enviando ? 'Enviando postulación...' : 'Enviar postulación'}
+              </button>
+            </div>
           </form>
-        </div>
+        </section>
+      </main>
 
-        <small className="public-footer" style={{ display: 'block', textAlign: 'center', marginTop: '1rem' }}>
-          © AquaChile. Todos los derechos reservados.
-        </small>
-      </div>
+      <footer
+        style={{
+          borderTop: '1px solid #e2e8f0',
+          background: '#ffffff',
+          padding: '1.1rem 1.5rem',
+          textAlign: 'center',
+          fontSize: '0.82rem',
+          color: '#64748b',
+        }}
+      >
+        © AquaChile. Portal de Reclutamiento y Selección.
+      </footer>
 
-      {/* MODAL DE DETALLE DE OFERTA */}
+      {/* MODAL DETALLE DE OFERTA */}
       {ofertaDetalle && (
         <div
           style={{
@@ -513,59 +861,142 @@ export default function FormularioSolicitud({ onBack, onSubmitSolicitud }) {
         >
           <div
             className="card"
-            style={{ maxWidth: '580px', width: '100%', maxHeight: '88vh', overflowY: 'auto', padding: '1.75rem' }}
+            style={{
+              maxWidth: '600px',
+              width: '100%',
+              maxHeight: '88vh',
+              overflowY: 'auto',
+              padding: '1.75rem',
+              borderRadius: '12px',
+            }}
             onClick={(e) => e.stopPropagation()}
           >
-            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0369a1', background: '#e0f2fe', padding: '4px 10px', borderRadius: '999px' }}>
-              {ofertaDetalle.categoria}
-            </span>
-            <h2 style={{ marginTop: '0.65rem' }}>{ofertaDetalle.cargo}</h2>
-            <p className="muted" style={{ marginBottom: '1rem' }}>
-              📍 {ofertaDetalle.ubicacion} · {ofertaDetalle.modalidad} · Cupos: {ofertaDetalle.cupos}
-              {ofertaDetalle.sueldo ? ` · 💰 ${ofertaDetalle.sueldo}` : ''}
-            </p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem' }}>
+              <div>
+                <span
+                  style={{
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    color: '#1d4ed8',
+                  }}
+                >
+                  {ofertaDetalle.categoria}
+                </span>
+                <h2 style={{ marginTop: '0.35rem', fontSize: '1.35rem' }}>{ofertaDetalle.cargo}</h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Cerrar detalle"
+                onClick={() => setOfertaDetalle(null)}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#64748b',
+                  cursor: 'pointer',
+                  padding: '4px',
+                }}
+              >
+                <SvgIcon size={20}>
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </SvgIcon>
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '0.75rem 1.25rem',
+                padding: '0.85rem 0',
+                margin: '0.85rem 0 1.15rem',
+                borderTop: '1px solid #e2e8f0',
+                borderBottom: '1px solid #e2e8f0',
+                fontSize: '0.88rem',
+                color: '#334155',
+              }}
+            >
+              <span>
+                <strong>Ubicación:</strong> {ofertaDetalle.ubicacion}
+              </span>
+              <span>
+                <strong>Modalidad:</strong> {ofertaDetalle.modalidad}
+              </span>
+              <span>
+                <strong>Disponibilidad:</strong> {formatearCupos(ofertaDetalle.cupos)}
+              </span>
+              {ofertaDetalle.sueldo && (
+                <span>
+                  <strong>Renta referencial:</strong> {ofertaDetalle.sueldo}
+                </span>
+              )}
+            </div>
 
             {ofertaDetalle.descripcion && (
-              <div style={{ marginBottom: '0.9rem' }}>
-                <strong>Descripción del cargo:</strong>
-                <p style={{ marginTop: '0.3rem', lineHeight: 1.5 }}>{ofertaDetalle.descripcion}</p>
+              <div style={{ marginBottom: '1rem' }}>
+                <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Descripción del cargo</strong>
+                <p style={{ marginTop: '0.3rem', lineHeight: 1.55, color: '#475569', fontSize: '0.92rem' }}>
+                  {ofertaDetalle.descripcion}
+                </p>
               </div>
             )}
             {ofertaDetalle.funciones && (
-              <div style={{ marginBottom: '0.9rem' }}>
-                <strong>Principales funciones:</strong>
-                <p style={{ marginTop: '0.3rem', lineHeight: 1.5 }}>{ofertaDetalle.funciones}</p>
+              <div style={{ marginBottom: '1rem' }}>
+                <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Funciones principales</strong>
+                <p style={{ marginTop: '0.3rem', lineHeight: 1.55, color: '#475569', fontSize: '0.92rem' }}>
+                  {ofertaDetalle.funciones}
+                </p>
               </div>
             )}
             {ofertaDetalle.requisitos && (
-              <div style={{ marginBottom: '0.9rem' }}>
-                <strong>Requisitos:</strong>
-                <p style={{ marginTop: '0.3rem', lineHeight: 1.5 }}>{ofertaDetalle.requisitos}</p>
+              <div style={{ marginBottom: '1rem' }}>
+                <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Requisitos</strong>
+                <p style={{ marginTop: '0.3rem', lineHeight: 1.55, color: '#475569', fontSize: '0.92rem' }}>
+                  {ofertaDetalle.requisitos}
+                </p>
               </div>
             )}
             {ofertaDetalle.beneficios && (
               <div style={{ marginBottom: '1.25rem' }}>
-                <strong>Beneficios:</strong>
-                <p style={{ marginTop: '0.3rem', lineHeight: 1.5 }}>{ofertaDetalle.beneficios}</p>
+                <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Beneficios</strong>
+                <p style={{ marginTop: '0.3rem', lineHeight: 1.55, color: '#475569', fontSize: '0.92rem' }}>
+                  {ofertaDetalle.beneficios}
+                </p>
               </div>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', marginTop: '1.25rem' }}>
               <button
                 type="button"
-                className="btn"
-                style={{ border: '1px solid #cbd5e1', background: '#f8fafc', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer' }}
                 onClick={() => setOfertaDetalle(null)}
+                style={{
+                  border: '1px solid #cbd5e1',
+                  background: '#ffffff',
+                  color: '#334155',
+                  padding: '9px 16px',
+                  borderRadius: '8px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
               >
                 Cerrar
               </button>
               <button
                 type="button"
-                className="btn btn-primary"
                 disabled={Number(ofertaDetalle.cupos) <= 0}
                 onClick={() => seleccionarOfertaParaPostular(ofertaDetalle)}
+                style={{
+                  border: 'none',
+                  background: Number(ofertaDetalle.cupos) <= 0 ? '#94a3b8' : '#0f294a',
+                  color: '#ffffff',
+                  padding: '9px 18px',
+                  borderRadius: '8px',
+                  fontWeight: 600,
+                  cursor: Number(ofertaDetalle.cupos) <= 0 ? 'not-allowed' : 'pointer',
+                }}
               >
-                Postular a esta oferta
+                Postular a esta vacante
               </button>
             </div>
           </div>

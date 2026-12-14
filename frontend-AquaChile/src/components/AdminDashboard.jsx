@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import logoAquaChile from '../assets/AquaChile-Colour.png';
 import { authFetch, clearSession } from '../auth';
 import {
@@ -895,7 +895,7 @@ export default function AdminDashboard({ user, onLogout }) {
                                         cursor: 'pointer',
                                       }}
                                     >
-                                      ✨ {ia.puntaje}/100 · {ia.recomendacion}
+                                      {ia.puntaje}/100 · {ia.recomendacion}
                                     </button>
                                   ) : (
                                     <span className="muted" style={{ fontSize: '0.82rem' }}>
@@ -944,7 +944,7 @@ export default function AdminDashboard({ user, onLogout }) {
                                         cursor: 'pointer',
                                       }}
                                     >
-                                      📄 Ver CV
+                                      Ver CV
                                     </button>
                                     <button
                                       type="button"
@@ -959,7 +959,7 @@ export default function AdminDashboard({ user, onLogout }) {
                                         textAlign: 'left',
                                       }}
                                     >
-                                      🗂️ Carpeta y Eval.
+                                      Carpeta y evaluación
                                     </button>
                                   </div>
                                 </td>
@@ -972,7 +972,7 @@ export default function AdminDashboard({ user, onLogout }) {
                                         rel="noopener noreferrer"
                                         style={{ color: '#15803d', fontWeight: 600, fontSize: '0.84rem' }}
                                       >
-                                        🎥 Unirse / Calendar
+                                        Abrir reunión
                                       </a>
                                       {(ent?.fecha_inicio || item.entrevista_fecha) && (
                                         <small className="muted">
@@ -1008,7 +1008,7 @@ export default function AdminDashboard({ user, onLogout }) {
                                       style={{ padding: '4px 10px', fontSize: '0.82rem' }}
                                       onClick={() => abrirModalEntrevista(item)}
                                     >
-                                      📅 Agendar
+                                      Agendar
                                     </button>
                                   ) : (
                                     <span className="muted" style={{ fontSize: '0.82rem' }}>
@@ -1118,7 +1118,7 @@ export default function AdminDashboard({ user, onLogout }) {
                                     cursor: 'pointer',
                                   }}
                                 >
-                                  🗂️ Carpeta
+                                  Abrir carpeta
                                 </button>
                                 {!esSoloLectura && (
                                   <select
@@ -1705,7 +1705,7 @@ export default function AdminDashboard({ user, onLogout }) {
                 }}
               >
                 {analisisSeleccionado.analisis_ia?.experiencia_rubro
-                  ? '✓ Experiencia en rubro acuícola'
+                  ? 'Experiencia en rubro acuícola'
                   : 'Sin experiencia previa en el rubro'}
               </span>
             </div>
