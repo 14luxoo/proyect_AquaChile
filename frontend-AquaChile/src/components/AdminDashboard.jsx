@@ -1,5 +1,8 @@
 ﻿import { useState, useEffect, useCallback } from 'react';
 import logoAquaChile from '../assets/AquaChile-Colour.png';
+import DashboardJefatura from './DashboardJefatura';
+import TableroKanban from './TableroKanban';
+import '../dashboard-kanban.css';
 import { authFetch, clearSession } from '../auth';
 import {
   ROLES,
@@ -1026,128 +1029,13 @@ export default function AdminDashboard({ user, onLogout }) {
                 </div>
               </section>
             ) : (
-              /* VISTA TABLERO KANBAN (4 COLUMNAS) */
-              <section
-                className="kanban-board"
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-                  gap: '1rem',
-                  alignItems: 'start',
-                }}
-              >
-                {ESTADOS.map((columnaEstado) => {
-                  const tarjetas = solicitudesFiltradas.filter(
-                    (s) => normalizarEstado(s.estado) === columnaEstado
-                  );
-                  return (
-                    <div
-                      key={columnaEstado}
-                      className="card"
-                      style={{ padding: '1rem', background: '#f8fafc' }}
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          marginBottom: '0.75rem',
-                        }}
-                      >
-                        <span className={`badge badge-${claseEstado(columnaEstado)}`}>
-                          {columnaEstado}
-                        </span>
-                        <strong>{tarjetas.length}</strong>
-                      </div>
-
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                        {tarjetas.length === 0 ? (
-                          <p className="muted" style={{ fontSize: '0.85rem', textAlign: 'center' }}>
-                            Sin candidatos
-                          </p>
-                        ) : (
-                          tarjetas.map((item) => (
-                            <article
-                              key={item.id}
-                              style={{
-                                background: '#ffffff',
-                                border: '1px solid #e2e8f0',
-                                borderRadius: '10px',
-                                padding: '0.85rem',
-                                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)',
-                              }}
-                            >
-                              <strong style={{ display: 'block' }}>{item.nombre_candidato}</strong>
-                              <small className="muted" style={{ display: 'block' }}>
-                                {item.nombre_cargo} · {item.familia_cargo}
-                              </small>
-
-                              {item.analisis_ia && (
-                                <div style={{ marginTop: '0.45rem' }}>
-                                  <span
-                                    style={{
-                                      ...estiloRecomendacion(item.analisis_ia.recomendacion),
-                                      padding: '2px 8px',
-                                      borderRadius: '10px',
-                                      fontSize: '0.76rem',
-                                      fontWeight: 600,
-                                    }}
-                                  >
-                                    IA: {item.analisis_ia.puntaje}/100
-                                  </span>
-                                </div>
-                              )}
-
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  gap: '0.4rem',
-                                  flexWrap: 'wrap',
-                                  marginTop: '0.65rem',
-                                }}
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => abrirCarpetaPrivada(item)}
-                                  style={{
-                                    fontSize: '0.78rem',
-                                    padding: '3px 8px',
-                                    borderRadius: '6px',
-                                    border: '1px solid #cbd5e1',
-                                    background: '#f8fafc',
-                                    cursor: 'pointer',
-                                  }}
-                                >
-                                  Abrir carpeta
-                                </button>
-                                {!esSoloLectura && (
-                                  <select
-                                    aria-label={`Mover ${item.nombre_candidato}`}
-                                    value={columnaEstado}
-                                    onChange={(e) => handleCambiarEstado(item.id, e.target.value)}
-                                    style={{
-                                      fontSize: '0.78rem',
-                                      padding: '3px 6px',
-                                      borderRadius: '6px',
-                                      border: '1px solid #cbd5e1',
-                                    }}
-                                  >
-                                    {ESTADOS.map((est) => (
-                                      <option key={est} value={est}>
-                                        → {est}
-                                      </option>
-                                    ))}
-                                  </select>
-                                )}
-                              </div>
-                            </article>
-                          ))
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </section>
+              /* VISTA TABLERO KANBAN: arrastrar y soltar (TableroKanban.jsx) */
+              <TableroKanban
+                solicitudes={solicitudesFiltradas}
+                soloLectura={esSoloLectura || !permisos.cambiarEstado}
+                onMover={handleCambiarEstado}
+                onAbrirCarpeta={abrirCarpetaPrivada}
+              />
             )}
           </div>
         )}
@@ -1258,151 +1146,17 @@ export default function AdminDashboard({ user, onLogout }) {
 
         {/* ==================== TAB 3: DASHBOARD DE JEFATURA ==================== */}
         {activeTab === 'dashboard-jefatura' && (
-          <div className="tab-content">
-            <header className="page-header">
-              <h1>Dashboard de Jefatura</h1>
-              <p className="muted">
-                Seguimiento ejecutivo de procesos, carga por evaluador y casos atrasados (solo lectura).
-              </p>
-            </header>
-
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-              <select
-                value={filtroDashEvaluador}
-                onChange={(e) => {
-                  setFiltroDashEvaluador(e.target.value);
-                  fetchDashboardJefatura(e.target.value, filtroDashEstado);
-                }}
-                style={{ padding: '0.5rem 0.75rem', borderRadius: '8px' }}
-              >
-                <option value="">Todos los evaluadores</option>
-                {evaluadores.map((ev) => (
-                  <option key={ev.id} value={ev.id}>
-                    {ev.nombre} ({ev.rol})
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={filtroDashEstado}
-                onChange={(e) => {
-                  setFiltroDashEstado(e.target.value);
-                  fetchDashboardJefatura(filtroDashEvaluador, e.target.value);
-                }}
-                style={{ padding: '0.5rem 0.75rem', borderRadius: '8px' }}
-              >
-                <option value="">Todos los estados</option>
-                {ESTADOS.map((est) => (
-                  <option key={est} value={est}>
-                    {est}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => fetchDashboardJefatura()}
-              >
-                Actualizar indicadores
-              </button>
-            </div>
-
-            {cargandoDashboard ? (
-              <p>Cargando indicadores de jefatura...</p>
-            ) : (
-              <>
-                <div className="stats">
-                  <div className="stat-card">
-                    <span>Total Procesos</span>
-                    <strong>{dashboardData?.resumen?.total ?? total}</strong>
-                  </div>
-                  <div className="stat-card">
-                    <span>En proceso</span>
-                    <strong>{dashboardData?.resumen?.enProceso ?? conteo('En proceso')}</strong>
-                  </div>
-                  <div className="stat-card">
-                    <span>Finalizadas</span>
-                    <strong>{dashboardData?.resumen?.finalizadas ?? conteo('Finalizada')}</strong>
-                  </div>
-                  <div className="stat-card" style={{ borderColor: '#fecaca' }}>
-                    <span>Casos atrasados</span>
-                    <strong style={{ color: '#b91c1c' }}>
-                      {dashboardData?.resumen?.atrasadas ??
-                        (dashboardData?.casosAtrasados?.length || 0)}
-                    </strong>
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-                    gap: '1rem',
-                    marginTop: '1rem',
-                  }}
-                >
-                  <section className="card" style={{ padding: '1.25rem' }}>
-                    <h3 style={{ marginBottom: '0.75rem' }}>Carga por Evaluador</h3>
-                    {(dashboardData?.cargaPorEvaluador || []).length === 0 ? (
-                      <p className="muted">Sin asignaciones registradas aún.</p>
-                    ) : (
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Evaluador</th>
-                            <th>Asignados</th>
-                            <th>En proceso</th>
-                            <th>Finalizados</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {dashboardData.cargaPorEvaluador.map((c, idx) => (
-                            <tr key={c.evaluador_id || idx}>
-                              <td className="strong">{c.nombre || c.evaluador || 'Sin asignar'}</td>
-                              <td>{c.total ?? c.asignados ?? 0}</td>
-                              <td>{c.enProceso ?? c.en_proceso ?? 0}</td>
-                              <td>{c.finalizadas ?? c.finalizados ?? 0}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-                  </section>
-
-                  <section className="card" style={{ padding: '1.25rem' }}>
-                    <h3 style={{ marginBottom: '0.75rem' }}>Casos Atrasados</h3>
-                    {(dashboardData?.casosAtrasados || []).length === 0 ? (
-                      <p className="muted">No hay casos con atraso crítico.</p>
-                    ) : (
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Candidato</th>
-                            <th>Cargo</th>
-                            <th>Estado</th>
-                            <th>Días</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {dashboardData.casosAtrasados.map((caso) => (
-                            <tr key={caso.id}>
-                              <td className="strong">{caso.nombre_candidato}</td>
-                              <td>{caso.nombre_cargo}</td>
-                              <td>{normalizarEstado(caso.estado)}</td>
-                              <td style={{ color: '#b91c1c', fontWeight: 700 }}>
-                                {caso.dias_transcurridos ?? caso.diasSinAvance ?? '—'} d
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-                  </section>
-                </div>
-              </>
-            )}
-          </div>
+          <DashboardJefatura
+            data={dashboardData}
+            cargando={cargandoDashboard}
+            evaluadores={evaluadores}
+            soloLectura={esSoloLectura}
+            onFiltrar={(respId, est) => {
+              setFiltroDashEvaluador(respId);
+              setFiltroDashEstado(est);
+              fetchDashboardJefatura(respId, est);
+            }}
+          />
         )}
 
         {/* ==================== TAB 4: HISTORIAL Y CORREOS RESEND ==================== */}
