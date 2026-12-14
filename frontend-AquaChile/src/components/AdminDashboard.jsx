@@ -1149,6 +1149,7 @@ export default function AdminDashboard({ user, onLogout }) {
           <DashboardJefatura
             data={dashboardData}
             cargando={cargandoDashboard}
+            error={errorMsg}
             evaluadores={evaluadores}
             soloLectura={esSoloLectura}
             onFiltrar={(respId, est) => {
