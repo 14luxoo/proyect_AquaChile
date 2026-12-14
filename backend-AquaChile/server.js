@@ -361,9 +361,23 @@ async function enviarCvADrive({ file, candidato, familiaCargo, cargo, idSolicitu
 }
 
 function getCalendarClient() {
+  const calendarId = process.env.GOOGLE_CALENDAR_ID || 'primary';
+
+  // Opción 1 (recomendada): OAuth2 con la cuenta de Google dueña del calendario.
+  // Permite generar el enlace de Google Meet y enviar invitaciones reales.
+  const oauthId = process.env.GOOGLE_OAUTH_CLIENT_ID;
+  const oauthSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET;
+  const oauthRefresh = process.env.GOOGLE_OAUTH_REFRESH_TOKEN;
+  if (oauthId && oauthSecret && oauthRefresh) {
+    const oauth = new google.auth.OAuth2(oauthId, oauthSecret);
+    oauth.setCredentials({ refresh_token: oauthRefresh });
+    return { calendar: google.calendar({ version: 'v3', auth: oauth }), calendarId };
+  }
+
+  // Opción 2: cuenta de servicio. Sin Google Workspace y delegación de dominio,
+  // Google no permite Meet ni invitados, y se usa el fallback sin Meet.
   const clientEmail = process.env.GOOGLE_CLIENT_EMAIL;
   const privateKey = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, '\n');
-  const calendarId = process.env.GOOGLE_CALENDAR_ID || 'primary';
 
   if (!clientEmail || !privateKey) {
     return { calendar: null, calendarId };
