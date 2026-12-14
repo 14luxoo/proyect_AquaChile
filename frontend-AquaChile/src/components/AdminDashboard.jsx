@@ -2,7 +2,6 @@
 import logoAquaChile from '../assets/AquaChile-Colour.png';
 import DashboardJefatura from './DashboardJefatura';
 import TableroKanban from './TableroKanban';
-import '../dashboard-kanban.css';
 import { authFetch, clearSession } from '../auth';
 import {
   ROLES,
@@ -1149,6 +1148,7 @@ export default function AdminDashboard({ user, onLogout }) {
           <DashboardJefatura
             data={dashboardData}
             cargando={cargandoDashboard}
+            error={errorMsg}
             evaluadores={evaluadores}
             soloLectura={esSoloLectura}
             onFiltrar={(respId, est) => {
@@ -1380,10 +1380,11 @@ export default function AdminDashboard({ user, onLogout }) {
                     value={newUser.rol}
                     onChange={(e) => setNewUser({ ...newUser, rol: e.target.value })}
                   >
-                    <option value="Evaluador">Evaluador</option>
-                    <option value="Analista">Analista</option>
-                    <option value="Jefatura">Jefatura</option>
                     <option value="Administrador">Administrador</option>
+                    <option value="Analista">Analista</option>
+                    <option value="Evaluador">Evaluador</option>
+                    <option value="Psicólogo">Psicólogo</option>
+                    <option value="Jefatura">Jefatura (solo lectura)</option>
                   </select>
                 </div>
 

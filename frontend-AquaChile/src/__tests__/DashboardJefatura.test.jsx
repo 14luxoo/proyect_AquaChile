@@ -34,7 +34,7 @@ const evaluadores = [
 
 // Busca la tarjeta del indicador por su título (solo dentro de las tarjetas KPI,
 // porque textos como "En proceso" también aparecen en filtros y gráficos).
-const kpi = (titulo) => screen.getByText(titulo, { selector: '.stat-card span' }).closest('.stat-card');
+const kpi = (titulo) => screen.getByText(titulo, { selector: '.dj-kpi span' }).closest('.dj-kpi');
 
 describe('DashboardJefatura', () => {
   it('muestra los indicadores reales que entrega el backend', () => {

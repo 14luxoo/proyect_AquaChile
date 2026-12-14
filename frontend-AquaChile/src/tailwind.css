@@ -1,0 +1,13 @@
+/* Tailwind CSS v4 con la identidad visual de AquaChile.
+   Se cargan solo el tema y las utilidades (sin "preflight"), para no alterar
+   los estilos existentes del resto de la aplicación mientras se migra vista a vista. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --color-aqua-navy: #0f2744;
+  --color-aqua-teal: #12809f;
+  --color-aqua-sky: #e0f2fe;
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
