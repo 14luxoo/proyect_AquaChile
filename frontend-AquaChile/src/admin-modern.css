@@ -1,0 +1,513 @@
+/* =========================================================
+   AquaChile - Rediseño visual moderno del Panel Interno
+   Aislado a .admin-layout para no afectar Login ni Portal.
+   ========================================================= */
+
+.admin-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* ---------- Barra lateral corporativa (Navy AquaChile) ---------- */
+.admin-layout .sidebar {
+  width: 268px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #0b1f3a 0%, #102a4c 100%);
+  color: #e2e8f0;
+  border-right: 1px solid #1e3a5f;
+  padding: 1.4rem 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  box-shadow: 4px 0 24px rgba(15, 23, 42, 0.08);
+}
+
+.admin-layout .sidebar .logo-crop {
+  width: 100%;
+  height: 68px;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 0;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+
+.admin-layout .sidebar .logo-crop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.admin-layout .sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+}
+
+.admin-layout .sidebar .nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.admin-layout .sidebar .nav-item .icon {
+  width: 18px;
+  height: 18px;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.admin-layout .sidebar .nav-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.admin-layout .sidebar .nav-item.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(125, 211, 252, 0.28);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.admin-layout .sidebar .nav-item.active .icon {
+  color: #7dd3fc;
+  opacity: 1;
+}
+
+.admin-layout .sidebar-footer {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.admin-layout .sidebar .copiar-enlace {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-size: 0.84rem;
+  padding: 0.6rem 0.85rem;
+}
+
+.admin-layout .sidebar .copiar-enlace:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.admin-layout .sidebar .user-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.admin-layout .sidebar .user-chip .avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+  color: #ffffff;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.admin-layout .sidebar .user-chip .user-info {
+  min-width: 0;
+}
+
+.admin-layout .sidebar .user-chip .user-info strong {
+  display: block;
+  color: #ffffff;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-layout .sidebar .user-chip .user-info span,
+.admin-layout .sidebar .user-chip .user-info small {
+  display: block;
+  color: #94a3b8;
+  font-size: 0.76rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-layout .sidebar .logout {
+  color: #fca5a5;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.86rem;
+}
+
+.admin-layout .sidebar .logout:hover {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fecaca;
+}
+
+/* ---------- Área de contenido principal ---------- */
+.admin-layout .admin-main {
+  flex: 1;
+  min-width: 0;
+  padding: 2rem 2.25rem 3rem;
+}
+
+.admin-layout .tab-content {
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+.admin-layout .page-header {
+  margin-bottom: 1.5rem;
+}
+
+.admin-layout .page-header h1 {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.025em;
+}
+
+.admin-layout .page-header .muted {
+  font-size: 0.92rem;
+  color: #64748b;
+  margin-top: 0.3rem;
+}
+
+/* Selector tipo segmented control (Vista Tabla / Kanban y Auditoría) */
+.admin-layout .page-header > div:nth-child(2) {
+  background: #e2e8f0;
+  padding: 4px;
+  border-radius: 10px;
+  gap: 4px !important;
+}
+
+.admin-layout .page-header > div:nth-child(2) .btn {
+  border: none !important;
+  border-radius: 7px !important;
+  padding: 7px 14px !important;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: transparent;
+  color: #475569;
+  box-shadow: none;
+  transition: all 0.15s ease;
+}
+
+.admin-layout .page-header > div:nth-child(2) .btn:hover {
+  color: #0f172a;
+}
+
+.admin-layout .page-header > div:nth-child(2) .btn.btn-primary {
+  background: #ffffff !important;
+  color: #0f294a !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+/* ---------- Tarjetas de métricas (KPIs) ---------- */
+.admin-layout .stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.35rem;
+}
+
+.admin-layout .stat-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-top: 3px solid #0f294a;
+  border-radius: 14px;
+  padding: 1.1rem 1.25rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-layout .stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+}
+
+.admin-layout .stat-card span {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.admin-layout .stat-card strong {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.admin-layout .stat-card.stat-pendiente {
+  border-top-color: #d97706;
+}
+
+.admin-layout .stat-card.stat-en-proceso {
+  border-top-color: #0284c7;
+}
+
+.admin-layout .stat-card.stat-rechazado {
+  border-top-color: #dc2626;
+}
+
+.admin-layout .stat-card.stat-finalizada {
+  border-top-color: #059669;
+}
+
+/* ---------- Barra de búsqueda y chips ---------- */
+.admin-layout .filtros {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.admin-layout .buscador {
+  flex: 1 1 280px;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.9rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #0f172a;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-layout .buscador:focus {
+  background: #ffffff;
+  border-color: #0f294a;
+  box-shadow: 0 0 0 3px rgba(15, 41, 74, 0.1);
+}
+
+.admin-layout .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.admin-layout .chip {
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.admin-layout .chip:hover {
+  background: #eef2f6;
+  color: #0f172a;
+}
+
+.admin-layout .chip.active {
+  background: #0f294a;
+  border-color: #0f294a;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 41, 74, 0.22);
+}
+
+/* ---------- Cards y Tablas ---------- */
+.admin-layout .card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 16px rgba(15, 23, 42, 0.025);
+}
+
+.admin-layout .table-card {
+  overflow: hidden;
+}
+
+.admin-layout .table-wrap {
+  overflow-x: auto;
+}
+
+.admin-layout table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-layout thead th {
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: left;
+  padding: 0.9rem 1.1rem;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.admin-layout tbody td {
+  padding: 0.95rem 1.1rem;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.9rem;
+  color: #1e293b;
+  vertical-align: middle;
+}
+
+.admin-layout tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-layout tbody tr:hover {
+  background: #f8fafc;
+}
+
+.admin-layout tbody .strong {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+/* Badges de estados Kanban */
+.admin-layout .badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 10px !important;
+  border-radius: 999px !important;
+  outline: none;
+}
+
+.admin-layout .badge-pendiente {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a !important;
+}
+
+.admin-layout .badge-en-proceso {
+  background: #e0f2fe;
+  color: #075985;
+  border: 1px solid #bae6fd !important;
+}
+
+.admin-layout .badge-rechazado {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca !important;
+}
+
+.admin-layout .badge-finalizada {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0 !important;
+}
+
+/* Botones corporativos */
+.admin-layout .btn-primary {
+  background: #0f294a;
+  color: #ffffff;
+  border: 1px solid #0f294a;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.admin-layout .btn-primary:hover:not(:disabled) {
+  background: #163a66;
+}
+
+.admin-layout .btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* ---------- Tablero Kanban ---------- */
+.admin-layout .kanban-board > .card {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1rem !important;
+}
+
+.admin-layout .kanban-board article {
+  border-radius: 12px !important;
+  border: 1px solid #e2e8f0 !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.admin-layout .kanban-board article:hover {
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08) !important;
+  transform: translateY(-1px);
+}
+
+/* ---------- Modales con desenfoque sutil ---------- */
+.admin-layout > div[style*="position: fixed"] {
+  backdrop-filter: blur(4px);
+}
+
+.admin-layout > div[style*="position: fixed"] > .card {
+  border-radius: 16px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+}
+
+/* ---------- Formularios internos ---------- */
+.admin-layout .form-card {
+  padding: 1.75rem;
+  max-width: 680px;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .admin-layout {
+    flex-direction: column;
+  }
+
+  .admin-layout .sidebar {
+    width: 100%;
+    height: auto;
+    position: static;
+  }
+
+  .admin-layout .admin-main {
+    padding: 1.25rem 1rem 2rem;
+  }
+}

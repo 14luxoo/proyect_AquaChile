@@ -5,6 +5,7 @@ import AdminDashboard from './components/AdminDashboard';
 import FormularioSolicitud from './FormularioSolicitud';
 import { API_URL, getSession, clearSession } from './auth';
 import './App.css';
+import './admin-modern.css';
 
 const ProtectedRoute = ({ user, children }) => {
   if (!user) {
