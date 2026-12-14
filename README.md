@@ -101,7 +101,7 @@ El servicio quedará operativo en `http://localhost:5000`. La documentación té
 cd frontend-AquaChile
 npm run dev
 ```
-
+aaaaa
 La interfaz web quedará accesible en `http://localhost:5173`.
 
 ---
