@@ -3,11 +3,10 @@ import { useState, useEffect } from 'react';
 import Login from './components/Login';
 import AdminDashboard from './components/AdminDashboard';
 import FormularioSolicitud from './FormularioSolicitud';
+import { API_URL, getSession, clearSession } from './auth';
 import './App.css';
+import './admin-modern.css';
 
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
-
-// Componente para proteger las rutas del Administrador
 const ProtectedRoute = ({ user, children }) => {
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -19,15 +18,17 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Cargar sesión persistida al iniciar
   useEffect(() => {
+    const session = getSession();
     const savedUser = localStorage.getItem('aquachile_user');
-    if (savedUser) {
+
+    if (session?.usuario && session?.token) {
+      setUser(session.usuario);
+    } else if (savedUser) {
       try {
         setUser(JSON.parse(savedUser));
-      } catch (error) {
-        console.error('Error al parsear el usuario guardado:', error);
-        localStorage.removeItem('aquachile_user');
+      } catch {
+        clearSession();
       }
     }
     setLoading(false);
@@ -40,10 +41,9 @@ export default function App() {
 
   const handleLogout = () => {
     setUser(null);
-    localStorage.removeItem('aquachile_user');
+    clearSession();
   };
 
-  // Función para procesar la solicitud enviando FormData al backend en Node/Express
   const handleSubmitSolicitud = async (solicitudData) => {
     try {
       const dataToSend = new FormData();
@@ -51,6 +51,10 @@ export default function App() {
       dataToSend.append('emailCandidato', solicitudData.emailCandidato || '');
       dataToSend.append('familiaCargo', solicitudData.familiaCargo);
       dataToSend.append('nombreCargo', solicitudData.nombreCargo);
+
+      if (solicitudData.ofertaId) {
+        dataToSend.append('ofertaId', String(solicitudData.ofertaId));
+      }
 
       if (solicitudData.cvFile) {
         dataToSend.append('cv', solicitudData.cvFile);
@@ -67,7 +71,11 @@ export default function App() {
         return { ok: false, error: result.error || 'Error al enviar la solicitud' };
       }
 
-      return { ok: true, codigo: result.codigo, aviso: result.aviso || '' };
+      return {
+        ok: true,
+        codigo: result.codigo || result.carpeta,
+        aviso: result.aviso || '',
+      };
     } catch (err) {
       return { ok: false, error: err.message || 'Error al conectar con el servidor.' };
     }
@@ -80,7 +88,6 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* PÁGINA 1: Formulario Público de Postulaciones */}
         <Route
           path="/"
           element={<FormularioSolicitud onSubmitSolicitud={handleSubmitSolicitud} />}
@@ -90,7 +97,6 @@ export default function App() {
           element={<FormularioSolicitud onSubmitSolicitud={handleSubmitSolicitud} />}
         />
 
-        {/* PÁGINA 2 (A): Acceso/Login de Administradores */}
         <Route
           path="/login"
           element={
@@ -102,7 +108,6 @@ export default function App() {
           }
         />
 
-        {/* PÁGINA 2 (B): Panel Privado (Dashboard) */}
         <Route
           path="/admin"
           element={
@@ -112,7 +117,6 @@ export default function App() {
           }
         />
 
-        {/* Redirección por defecto ante rutas desconocidas */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
