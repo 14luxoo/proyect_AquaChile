@@ -337,25 +337,57 @@ function crearPlantillaCorreo({ titulo, saludo, cuerpo, pie = 'Equipo de Atracci
   `;
 }
 
-async function enviarCvADrive({ file, candidato, familiaCargo, cargo, idSolicitud }) {
+async function enviarCvADrive({ file, candidato, email, familiaCargo, cargo, idSolicitud }) {
   const webhookUrl = process.env.GOOGLE_DRIVE_WEBHOOK_URL;
-  if (!webhookUrl) return { ok: false, motivo: 'Webhook no configurado' };
+  if (!webhookUrl) {
+    console.warn('[Drive] GOOGLE_DRIVE_WEBHOOK_URL no está configurado en .env: no se copia el CV a Drive.');
+    return { ok: false, motivo: 'Webhook no configurado' };
+  }
   try {
+    const contenidoBase64 = file.buffer.toString('base64');
     const resp = await fetch(webhookUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      // text/plain evita la consulta previa (CORS) y Apps Script igual lo recibe en e.postData.contents
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      redirect: 'follow',
       body: JSON.stringify({
-        fileName: file.originalname,
-        mimeType: file.mimetype,
-        fileBase64: file.buffer.toString('base64'),
+        // Formato que espera Code.gs (Apps Script)
+        cv: { nombre: file.originalname, tipo: file.mimetype, contenidoBase64 },
+        solicitante: { nombre: candidato, email: email || '' },
         candidato,
         familiaCargo,
         cargo,
         idSolicitud,
+        // Campos del formato anterior, por compatibilidad con versiones antiguas del script
+        fileName: file.originalname,
+        mimeType: file.mimetype,
+        fileBase64: contenidoBase64,
       }),
     });
-    return { ok: resp.ok };
+
+    // Apps Script responde 200 aunque falle: hay que leer su JSON { ok, error }.
+    const texto = await resp.text();
+    let data = null;
+    try {
+      data = JSON.parse(texto);
+    } catch {
+      data = null;
+    }
+
+    if (!resp.ok || !data || data.ok !== true) {
+      const motivo =
+        data?.error ||
+        (resp.ok
+          ? 'Respuesta inesperada del script (¿la implementación tiene acceso "Cualquier usuario"?)'
+          : `HTTP ${resp.status}`);
+      console.error(`[Drive] No se pudo copiar el CV de la solicitud ${idSolicitud}: ${motivo}`);
+      return { ok: false, motivo };
+    }
+
+    console.log(`[Drive] CV de la solicitud ${idSolicitud} guardado en Drive: ${data.carpetaUrl || ''}`);
+    return { ok: true, carpetaUrl: data.carpetaUrl, archivoUrl: data.archivoUrl };
   } catch (err) {
+    console.error(`[Drive] Error de conexión con el script de Drive: ${err.message}`);
     return { ok: false, motivo: err.message };
   }
 }
@@ -755,6 +787,7 @@ app.post('/api/solicitudes', solicitudLimiter, uploadCv.single('cv'), async (req
       enviarCvADrive({
         file,
         candidato: candidatoLimpio,
+        email: emailLimpio,
         familiaCargo: familiaFinal,
         cargo: cargoFinal,
         idSolicitud: nuevaSolicitud.id,
