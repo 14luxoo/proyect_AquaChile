@@ -1,7 +1,13 @@
 import Login from '../components/Login';
 import { render, escribir, click, act, esperar, respuestaJson } from './render';
 
-const usuarioApi = { id: 7, email: 'admin@aquachile.cl', nombre: 'Admin', rol: 'Administrador' };
+const usuarioApi = {
+  id: 7,
+  email: 'admin@aquachile.cl',
+  nombre: 'Admin',
+  rol: 'Administrador',
+  authProvider: 'local',
+};
 
 describe('Login', () => {
   let vista;
@@ -52,6 +58,25 @@ describe('Login', () => {
     expect(url).toContain('/api/login');
     expect(opciones.method).toBe('POST');
     expect(JSON.parse(opciones.body)).toEqual({ email: 'admin@aquachile.cl', password: 'admin123' });
+  });
+
+  it('autentica mediante simulación Microsoft Entra ID en /api/auth/entra-simulado', async () => {
+    fetchSpy.and.returnValue(
+      respuestaJson({
+        success: true,
+        token: 'tok-entra',
+        usuario: { ...usuarioApi, authProvider: 'entra-id-simulado' },
+      })
+    );
+
+    escribir(vista.contenedor.querySelector('#email'), 'admin@aquachile.cl');
+    click(vista.contenedor.querySelector('.btn-entra'));
+    await esperar();
+
+    const [url, opciones] = fetchSpy.calls.mostRecent().args;
+    expect(url).toContain('/api/auth/entra-simulado');
+    expect(JSON.parse(opciones.body)).toEqual({ email: 'admin@aquachile.cl' });
+    expect(onLoginSuccess).toHaveBeenCalled();
   });
 
   it('muestra un error si no se puede conectar con el servidor', async () => {

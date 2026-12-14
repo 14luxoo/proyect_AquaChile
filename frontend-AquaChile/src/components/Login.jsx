@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import logoAquaChile from '../assets/AquaChile-Colour.png';
 import HeroIlustracion from './HeroIlustracion';
-import { saveSession } from '../auth';
+import { API_URL, saveSession } from '../auth';
 
 export default function Login({ onLoginSuccess }) {
   const [email, setEmail] = useState('');
@@ -10,35 +10,65 @@ export default function Login({ onLoginSuccess }) {
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
+  const completarLogin = (data) => {
+    saveSession(data.token, data.usuario);
+    onLoginSuccess({
+      id: data.usuario.id,
+      email: data.usuario.email,
+      nombre: data.usuario.nombre,
+      rol: data.usuario.rol,
+      authProvider: data.usuario.authProvider || 'local',
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setCargando(true);
 
     try {
-      const response = await fetch('http://localhost:5000/api/login', {
+      const response = await fetch(`${API_URL}/api/login`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
 
       const data = await response.json();
-
       if (!response.ok) {
         throw new Error(data.error || 'Correo o contraseña incorrectos.');
       }
 
-      // Guarda el token para que el panel lo envíe en cada petición
-      saveSession(data.token, data.usuario);
+      completarLogin(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCargando(false);
+    }
+  };
 
-      onLoginSuccess({
-        id: data.usuario.id,
-        email: data.usuario.email,
-        nombre: data.usuario.nombre,
-        rol: data.usuario.rol,
+  const handleEntraSimulado = async () => {
+    const correoCorporativo = email.trim();
+    if (!correoCorporativo) {
+      setError('Ingresa tu correo corporativo @aquachile.cl arriba para continuar con Microsoft Entra ID.');
+      return;
+    }
+
+    setError('');
+    setCargando(true);
+
+    try {
+      const response = await fetch(`${API_URL}/api/auth/entra-simulado`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: correoCorporativo }),
       });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'No se pudo autenticar con Microsoft Entra ID.');
+      }
+
+      completarLogin(data);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -48,7 +78,6 @@ export default function Login({ onLoginSuccess }) {
 
   return (
     <div className="login-page">
-      {/* Columna izquierda: marca */}
       <section className="brand-column">
         <div className="logo-crop logo-chip">
           <img src={logoAquaChile} alt="AquaChile" />
@@ -66,7 +95,6 @@ export default function Login({ onLoginSuccess }) {
         <small className="brand-footer">© AquaChile. Todos los derechos reservados.</small>
       </section>
 
-      {/* Columna derecha: inicio de sesión */}
       <section className="form-column">
         <div className="form-box">
           <h1>Iniciar sesión</h1>
@@ -117,6 +145,27 @@ export default function Login({ onLoginSuccess }) {
             <button type="submit" className="btn btn-primary" disabled={cargando}>
               {cargando ? 'Ingresando...' : 'Ingresar'}
             </button>
+
+            <div style={{ marginTop: '0.75rem', textAlign: 'center' }}>
+              <button
+                type="button"
+                className="btn btn-entra"
+                onClick={handleEntraSimulado}
+                disabled={cargando}
+                style={{
+                  width: '100%',
+                  background: '#0f172a',
+                  color: '#ffffff',
+                  border: '1px solid #334155',
+                  padding: '0.65rem 1rem',
+                  borderRadius: '8px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Iniciar con Microsoft Entra ID (SSO)
+              </button>
+            </div>
           </form>
         </div>
       </section>
